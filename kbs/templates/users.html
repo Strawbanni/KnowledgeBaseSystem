@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="page-head"><h1>Users</h1><button class="btn primary" data-open="new-user">{{ ui.icon('plus') }}Add user</button></div>
+  <form class="filter"><input type="search" name="q" value="{{ q }}" placeholder="Filter by name or email" aria-label="Filter users"></form>
+  {% if rows %}
+  <table class="list">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="wide">Knowledge bases</th><th><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for user, owned in rows %}
+      <tr>
+        <td><span class="person">{{ ui.avatar(user) }}{{ user.name }}</span></td>
+        <td>{{ user.email }}</td>
+        <td>{{ 'Administrator' if user.is_admin else 'User' }}</td>
+        <td><span class="badge {{ 'on' if user.is_active else 'off' }}">{{ 'Active' if user.is_active else 'Deactivated' }}</span></td>
+        <td class="wide">{{ owned }}</td>
+        <td class="right"><button class="btn text" data-open="user-{{ user.id }}" aria-label="Edit {{ user.name }}">Edit</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No users match “{{ q }}”.</p>{% endif %}
+</main>
+<dialog id="new-user" aria-labelledby="new-user-h">
+  <form method="post" action="{{ url_for('admin.create') }}">
+    {{ ui.csrf() }}
+    <h2 id="new-user-h">Add user</h2>
+    <label>Name<input name="name" maxlength="100" required></label>
+    <label>Email<input type="email" name="email" autocomplete="off" required></label>
+    <label>Initial password<input type="password" name="password" minlength="8" autocomplete="new-password" required><small>At least 8 characters</small></label>
+    <label class="check"><input type="checkbox" name="is_admin">Administrator</label>
+    <div class="actions"><button type="button" class="btn text" data-close>Cancel</button><button class="btn primary">Add user</button></div>
+  </form>
+</dialog>
+{% for user, _ in rows %}{% set me = user.id == current_user.id %}
+<dialog id="user-{{ user.id }}" aria-labelledby="user-{{ user.id }}-h">
+  <form method="post" action="{{ url_for('admin.update', user_id=user.id) }}">
+    {{ ui.csrf() }}
+    <h2 id="user-{{ user.id }}-h">Edit user</h2>
+    <label>Name<input name="name" value="{{ user.name }}" maxlength="100" required></label>
+    <label>Email<input type="email" name="email" value="{{ user.email }}" autocomplete="off" required></label>
+    {% if me %}<input type="hidden" name="is_admin" value="on"><input type="hidden" name="is_active" value="on">
+    {% else %}
+    <label class="check"><input type="checkbox" name="is_admin" {{ 'checked' if user.is_admin }}>Administrator</label>
+    <label class="check"><input type="checkbox" name="is_active" {{ 'checked' if user.is_active }}>Active (can sign in)</label>
+    {% endif %}
+    <div class="actions"><button type="button" class="btn text" data-close>Cancel</button><button class="btn primary">Save</button></div>
+  </form>
+  {% if not me %}
+  <form class="divided" method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}">
+    {{ ui.csrf() }}
+    <label>New password<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <div class="actions"><button class="btn">Reset password</button></div>
+  </form>
+  {% endif %}
+</dialog>
+{% endfor %}
+{% endblock %}

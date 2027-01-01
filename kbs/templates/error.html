@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<main class="page narrow"><h1>{{ message }}</h1><p><a class="btn" href="{{ url_for('knowledge_bases.home') }}">Go to knowledge bases</a></p></main>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<main class="auth">
+  <img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="40">
+  <h1>Create your account</h1>
+  <form method="post">
+    {{ ui.csrf() }}
+    <label>Name<input name="name" value="{{ request.form.get('name', '') }}" maxlength="100" autocomplete="name" required autofocus></label>
+    <label>Email<input type="email" name="email" value="{{ request.form.get('email', '') }}" autocomplete="username" required></label>
+    <label>Password<input type="password" name="password" minlength="8" autocomplete="new-password" required><small>At least 8 characters</small></label>
+    <div class="actions"><a class="btn text" href="{{ url_for('accounts.login') }}">Sign in instead</a><button class="btn primary">Create account</button></div>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block body_class %}editor-body{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" integrity="sha384-ecIckRi4QlKYya/FQUbBUjS4qp65jF/J87Guw5uzTbO1C1Jfa/6kYmd6dXUF6D7i" crossorigin="anonymous">{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" integrity="sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='editor.js') }}" defer></script>
+{% endblock %}
+{% block header %}
+<header class="docbar">
+  <a class="doc-home" href="{{ url_for('knowledge_bases.detail', kb_id=kb.id) }}" aria-label="Back to {{ kb.name }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt=""></a>
+  <div class="doc-heading">
+    <div class="doc-title-row">
+      <input id="doc-title" value="{{ doc.title }}" maxlength="255" aria-label="Document title" {{ 'readonly' if not can_edit }}>
+      <span id="save-status" role="status">{{ 'Saved' if can_edit else 'View only' }}</span>
+    </div>
+    <div class="doc-menus">
+      <a href="{{ url_for('knowledge_bases.detail', kb_id=kb.id) }}">{{ kb.name }}</a>
+      <details class="menu">
+        <summary>File</summary>
+        <div class="menu-panel left">
+          {% if can_edit %}
+          <form method="post" action="{{ url_for('documents.create', kb_id=kb.id) }}">{{ ui.csrf() }}<button>New document</button></form>
+          <form method="post" action="{{ url_for('documents.copy', doc_id=doc.id) }}" data-after-save>{{ ui.csrf() }}<button>Make a copy</button></form>
+          {% if targets %}<button data-open="move-doc">Move…</button>{% endif %}
+          {% endif %}
+          <button id="print">Print</button>
+          {% if can_edit %}<button data-open="delete-doc">Delete…</button>{% endif %}
+        </div>
+      </details>
+    </div>
+  </div>
+  {% include '_user_menu.html' %}
+</header>
+{% endblock %}
+{% block content %}
+<div id="conflict" class="banner" role="alert" hidden>
+  <span>Someone else changed this document, so your latest edits are not saved.</span>
+  <button class="btn" id="load-theirs">Discard mine and load theirs</button>
+  <button class="btn" id="keep-mine">Overwrite with mine</button>
+</div>
+<div class="workspace">
+  <nav class="sidebar" aria-label="Document navigation">
+    <h2>Outline</h2>
+    <ul id="outline"></ul>
+    <p id="outline-empty" class="muted">Headings you add appear here.</p>
+    <h2>In this knowledge base</h2>
+    <ul>{% for id, title in siblings %}<li><a href="{{ url_for('documents.edit', doc_id=id) }}" {% if id == doc.id %}aria-current="page"{% endif %}>{{ title }}</a></li>{% endfor %}</ul>
+  </nav>
+  <main class="canvas"><div id="editor" data-url="{{ url_for('documents.save', doc_id=doc.id) }}" data-version="{{ doc.version }}" data-can-edit="{{ 'yes' if can_edit else 'no' }}"></div></main>
+</div>
+<script type="application/json" id="doc-content">{{ doc.content|tojson }}</script>
+{% if can_edit %}
+{{ ui.confirm_dialog('delete-doc', 'Delete document?', '“%s” will be permanently deleted.' % doc.title, url_for('documents.delete', doc_id=doc.id), 'Delete') }}
+{% if targets %}
+<dialog id="move-doc" aria-labelledby="move-h">
+  <form method="post" action="{{ url_for('documents.move', doc_id=doc.id) }}" data-after-save>
+    {{ ui.csrf() }}
+    <h2 id="move-h">Move document</h2>
+    <label>Knowledge base<select name="kb_id">{% for target in targets %}<option value="{{ target.id }}">{{ target.name }}</option>{% endfor %}</select></label>
+    <p class="muted">People with access to that knowledge base will be able to open this document.</p>
+    <div class="actions"><button type="button" class="btn text" data-close>Cancel</button><button class="btn primary">Move</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endif %}
+{% endblock %}

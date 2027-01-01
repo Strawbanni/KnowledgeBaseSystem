@@ -1,0 +1,59 @@
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+{%- if name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'search' %}<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>
+{%- elif name == 'doc' %}<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>
+{%- elif name == 'book' %}<path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/>
+{%- elif name == 'share' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>
+{%- elif name == 'back' %}<path d="M19 12H5M11 6l-6 6 6 6"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro avatar(user) -%}
+<span class="avatar tone-{{ user.id % 6 }}" aria-hidden="true">{{ user.name[0]|upper }}</span>
+{%- endmacro %}
+
+{% macro time(value) -%}
+<time datetime="{{ value.isoformat(timespec='seconds') }}Z">{{ value.strftime('%Y-%m-%d %H:%M') }} UTC</time>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro kb_dialog(id, heading, action, submit, name='', description='') %}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-h">
+  <form method="post" action="{{ action }}">
+    {{ csrf() }}
+    <h2 id="{{ id }}-h">{{ heading }}</h2>
+    <label>Name<input name="name" value="{{ name }}" maxlength="150" required></label>
+    <label>Description<textarea name="description" rows="3" maxlength="500">{{ description }}</textarea></label>
+    <div class="actions"><button type="button" class="btn text" data-close>Cancel</button><button class="btn primary">{{ submit }}</button></div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% macro confirm_dialog(id, heading, message, action, submit) %}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-h">
+  <form method="post" action="{{ action }}">
+    {{ csrf() }}
+    <h2 id="{{ id }}-h">{{ heading }}</h2>
+    <p>{{ message }}</p>
+    <div class="actions"><button type="button" class="btn text" data-close>Cancel</button><button class="btn danger">{{ submit }}</button></div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% macro doc_table(docs, show_kb=false) %}
+<table class="list">
+  <thead><tr><th>Title</th>{% if show_kb %}<th>Knowledge base</th>{% endif %}<th class="wide">Last edited by</th><th>Last edited</th></tr></thead>
+  <tbody>
+  {% for doc in docs %}
+    <tr>
+      <td><a class="row-link" href="{{ url_for('documents.edit', doc_id=doc.id) }}">{{ icon('doc') }}<span>{{ doc.title }}</span></a></td>
+      {% if show_kb %}<td><a href="{{ url_for('knowledge_bases.detail', kb_id=doc.kb_id) }}">{{ doc.kb.name }}</a></td>{% endif %}
+      <td class="wide">{{ doc.updated_by.name if doc.updated_by else '—' }}</td>
+      <td>{{ time(doc.updated_at) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

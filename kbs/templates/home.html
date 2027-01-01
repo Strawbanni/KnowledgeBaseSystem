@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="band"><div class="page">
+  <div class="page-head"><h1>Knowledge bases</h1></div>
+  <div class="grid">
+    <button class="tile new" data-open="new-kb">{{ ui.icon('plus') }}<span>New knowledge base</span></button>
+    {% for kb in kbs %}
+    <a class="tile" href="{{ url_for('knowledge_bases.detail', kb_id=kb.id) }}">
+      <span class="tile-icon tone-{{ kb.id % 6 }}">{{ ui.icon('book') }}</span>
+      <strong>{{ kb.name }}</strong>
+      <span class="tile-desc">{{ kb.description }}</span>
+      <small>{% set n = counts.get(kb.id, 0) %}{{ n }} document{{ '' if n == 1 else 's' }}{% if kb.owner_id != current_user.id %} · Shared by {{ kb.owner.name }}{% endif %}</small>
+    </a>
+    {% endfor %}
+  </div>
+</div></section>
+<main class="page">
+  <h2>Recent documents</h2>
+  {% if recent %}{{ ui.doc_table(recent, show_kb=true) }}
+  {% else %}<p class="empty">{{ 'Open a knowledge base to write its first document.' if kbs else 'Create a knowledge base to start writing. Every document lives inside one.' }}</p>{% endif %}
+</main>
+{{ ui.kb_dialog('new-kb', 'New knowledge base', url_for('knowledge_bases.create'), 'Create') }}
+{% endblock %}

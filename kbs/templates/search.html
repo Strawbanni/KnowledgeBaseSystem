@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>{% if q %}Results for “{{ q }}”{% else %}Search{% endif %}</h1>
+  {% if kbs %}<h2>Knowledge bases</h2>
+  <ul class="links">{% for kb in kbs %}<li><a class="row-link" href="{{ url_for('knowledge_bases.detail', kb_id=kb.id) }}">{{ ui.icon('book') }}<span>{{ kb.name }}</span></a></li>{% endfor %}</ul>{% endif %}
+  {% if docs %}<h2>Documents</h2>{{ ui.doc_table(docs, show_kb=true) }}{% endif %}
+  {% if not kbs and not docs %}<p class="empty">{{ 'Nothing matches your search.' if q else 'Type in the search box to look through titles and document text.' }}</p>{% endif %}
+</main>
+{% endblock %}

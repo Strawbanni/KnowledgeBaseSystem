@@ -1,0 +1,32 @@
+{% import 'macros.html' as ui with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Knowledge Base{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block header %}
+{% if current_user.is_authenticated %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('knowledge_bases.home') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt=""><span>Knowledge Base</span></a>
+  <form class="search" action="{{ url_for('knowledge_bases.search') }}" role="search">
+    {{ ui.icon('search') }}<input type="search" name="q" value="{{ q if request.endpoint == 'knowledge_bases.search' else '' }}" placeholder="Search documents" aria-label="Search documents">
+  </form>
+  {% include '_user_menu.html' %}
+</header>
+{% endif %}
+{% endblock %}
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+<div class="flashes" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>
+{% endif %}{% endwith %}
+{% block content %}{% endblock %}
+</body>
+</html>

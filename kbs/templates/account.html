@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Your account{% endblock %}
+{% block content %}
+<main class="page narrow">
+  <h1>Your account</h1>
+  <form class="card" method="post" action="{{ url_for('accounts.update_profile') }}">
+    {{ ui.csrf() }}
+    <h2>Profile</h2>
+    <label>Name<input name="name" value="{{ current_user.name }}" maxlength="100" autocomplete="name" required></label>
+    <label>Email<input type="email" name="email" value="{{ current_user.email }}" autocomplete="email" required></label>
+    <div class="actions"><button class="btn primary">Save</button></div>
+  </form>
+  <form class="card" method="post" action="{{ url_for('accounts.change_password') }}">
+    {{ ui.csrf() }}
+    <h2>Password</h2>
+    <label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+    <label>New password<input type="password" name="new_password" minlength="8" autocomplete="new-password" required><small>At least 8 characters</small></label>
+    <div class="actions"><button class="btn primary">Change password</button></div>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}{{ kb.name }}{% endblock %}
+{% block content %}
+<main class="page">
+  <a class="crumb" href="{{ url_for('knowledge_bases.home') }}">{{ ui.icon('back') }}Knowledge bases</a>
+  <div class="page-head">
+    <div><h1>{{ kb.name }}</h1>{% if kb.description %}<p class="lead">{{ kb.description }}</p>{% endif %}</div>
+    <div class="head-actions">
+      <button class="btn" data-open="members">{{ ui.icon('share') }}{{ 'Share' if role == 'owner' else 'People' }}</button>
+      {% if role == 'owner' %}<button class="btn" data-open="edit-kb">Edit</button><button class="btn" data-open="delete-kb">Delete</button>{% endif %}
+    </div>
+  </div>
+  {% if docs or role != 'viewer' %}
+  <div class="grid docs">
+    {% if role != 'viewer' %}
+    <form method="post" action="{{ url_for('documents.create', kb_id=kb.id) }}">{{ ui.csrf() }}<button class="tile new sheet-tile">{{ ui.icon('plus') }}<span>Blank document</span></button></form>
+    {% endif %}
+    {% for doc in docs %}
+    <a class="tile sheet-tile" href="{{ url_for('documents.edit', doc_id=doc.id) }}">
+      <span class="sheet-preview" aria-hidden="true">{{ doc.snippet }}</span>
+      <strong>{{ doc.title }}</strong>
+      <small>{{ ui.time(doc.updated_at) }}{% if doc.updated_by %} · {{ doc.updated_by.name }}{% endif %}</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<p class="empty">This knowledge base has no documents yet.</p>{% endif %}
+</main>
+
+<dialog id="members" aria-labelledby="members-h">
+  <h2 id="members-h">{{ 'Share' if role == 'owner' else 'People in' }} “{{ kb.name }}”</h2>
+  {% if role == 'owner' %}
+  <form class="inline" method="post" action="{{ url_for('knowledge_bases.set_member', kb_id=kb.id) }}">
+    {{ ui.csrf() }}
+    <input type="email" name="email" placeholder="Email of an existing user" aria-label="Email" required>
+    <select name="role" aria-label="Role"><option value="viewer">Viewer</option><option value="editor">Editor</option></select>
+    <button class="btn primary">Add</button>
+  </form>
+  {% endif %}
+  <ul class="people">
+    <li><span class="person">{{ ui.avatar(kb.owner) }}<span>{{ kb.owner.name }}<small>{{ kb.owner.email }}</small></span></span><span class="muted">Owner</span></li>
+    {% for member in members %}
+    <li>
+      <span class="person">{{ ui.avatar(member.user) }}<span>{{ member.user.name }}<small>{{ member.user.email }}</small></span></span>
+      {% if role == 'owner' %}
+      <form method="post" action="{{ url_for('knowledge_bases.set_member', kb_id=kb.id) }}">
+        {{ ui.csrf() }}<input type="hidden" name="email" value="{{ member.user.email }}">
+        <select name="role" data-autosubmit aria-label="Role of {{ member.user.name }}"><option value="viewer" {{ 'selected' if member.role == 'viewer' }}>Viewer</option><option value="editor" {{ 'selected' if member.role == 'editor' }}>Editor</option></select>
+      </form>
+      {% else %}<span class="muted">{{ member.role|capitalize }}</span>{% endif %}
+      {% if role == 'owner' or member.user_id == current_user.id %}
+      <form method="post" action="{{ url_for('knowledge_bases.remove_member', kb_id=kb.id, user_id=member.user_id) }}">{{ ui.csrf() }}<button class="btn text">{{ 'Remove' if role == 'owner' else 'Leave' }}</button></form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="actions"><button type="button" class="btn" data-close>Done</button></div>
+</dialog>
+{% if role == 'owner' %}
+{{ ui.kb_dialog('edit-kb', 'Edit knowledge base', url_for('knowledge_bases.edit', kb_id=kb.id), 'Save', kb.name, kb.description) }}
+{{ ui.confirm_dialog('delete-kb', 'Delete knowledge base?', '“%s” and its %d document(s) will be permanently deleted.' % (kb.name, docs|length), url_for('knowledge_bases.delete', kb_id=kb.id), 'Delete') }}
+{% endif %}
+{% endblock %}

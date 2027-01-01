@@ -1,0 +1,9 @@
+<details class="menu">
+  <summary aria-label="Account: {{ current_user.name }}">{{ ui.avatar(current_user) }}</summary>
+  <div class="menu-panel">
+    <p class="menu-who"><strong>{{ current_user.name }}</strong><br>{{ current_user.email }}</p>
+    <a href="{{ url_for('accounts.account') }}">Your account</a>
+    {% if current_user.is_admin %}<a href="{{ url_for('admin.users') }}">Manage users</a>{% endif %}
+    <form method="post" action="{{ url_for('accounts.logout') }}">{{ ui.csrf() }}<button>Sign out</button></form>
+  </div>
+</details>
